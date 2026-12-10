@@ -1,1 +1,21 @@
-{}
+{
+  "notices": "Notices",
+  "mark_all_read": "Mark all read",
+  "all": "All",
+  "unread": "Unread",
+  "exams": "Exams",
+  "classes": "Classes",
+  "general": "General",
+  "new": "New",
+  "couldnt_mark_as_read": "Couldn't mark as read",
+  "retry": "Retry",
+  "no_notices_yet": "No notices yet",
+  "new_notices_description": "New notices from your school show up here",
+  "couldnt_load_notices": "Couldn't load notices",
+  "check_connection": "Check your connection and try again",
+  "all_caught_up": "You're all caught up",
+  "just_now": "just now",
+  "minutes_ago": "{} minutes ago",
+  "hours_ago": "{} hours ago",
+  "yesterday": "yesterday"
+}

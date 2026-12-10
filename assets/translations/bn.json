@@ -1,1 +1,21 @@
-{}
+{
+  "notices": "নোটিশ",
+  "mark_all_read": "সব পঠিত হিসেবে চিহ্নিত করুন",
+  "all": "সব",
+  "unread": "অপঠিত",
+  "exams": "পরীক্ষা",
+  "classes": "ক্লাস",
+  "general": "সাধারণ",
+  "new": "নতুন",
+  "couldnt_mark_as_read": "পঠিত হিসেবে চিহ্নিত করা যায়নি",
+  "retry": "পুনরায় চেষ্টা করুন",
+  "no_notices_yet": "এখনো কোনো নোটিশ নেই",
+  "new_notices_description": "আপনার স্কুলের নতুন নোটিশ এখানে দেখা যাবে",
+  "couldnt_load_notices": "নোটিশ লোড করা যায়নি",
+  "check_connection": "আপনার সংযোগ পরীক্ষা করুন এবং আবার চেষ্টা করুন",
+  "all_caught_up": "আপনি সব নোটিশ পড়েছেন",
+  "just_now": "এইমাত্র",
+  "minutes_ago": "{} মিনিট আগে",
+  "hours_ago": "{} ঘণ্টা আগে",
+  "yesterday": "গতকাল"
+}
