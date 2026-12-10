@@ -29,11 +29,14 @@ class NoticeRepositoryImpl implements NoticeRepository {
     return store.readIds;
   }
 
-  Future<bool> _saveReadIds(Set<String> ids) async {
-    return prefs.setStringList(
-      MockNoticeStore.readIdsPreferenceKey,
-      ids.toList(),
-    );
+  Future<bool> _saveReadStates({
+    required Set<String> readIds,
+    required Set<String> unreadIds,
+  }) async {
+    return prefs.setStringList(MockNoticeStore.readStatesPreferenceKey, [
+      ...readIds.map((id) => 'r:$id'),
+      ...unreadIds.map((id) => 'u:$id'),
+    ]);
   }
 
   Future<bool> _hasConnection() async {
@@ -76,6 +79,18 @@ class NoticeRepositoryImpl implements NoticeRepository {
 
   @override
   Future<NoticeResult<bool>> markAsRead(String id) async {
+    return _setReadState(id, isRead: true);
+  }
+
+  @override
+  Future<NoticeResult<bool>> markAsUnread(String id) async {
+    return _setReadState(id, isRead: false);
+  }
+
+  Future<NoticeResult<bool>> _setReadState(
+    String id, {
+    required bool isRead,
+  }) async {
     if (!await _hasConnection()) {
       return const NoticeResult.failure(NoticeFailure.network());
     }
@@ -86,16 +101,26 @@ class NoticeRepositoryImpl implements NoticeRepository {
     }
 
     try {
-      await dio.post('/notices/$id/read');
+      await dio.post('/notices/$id/${isRead ? 'read' : 'unread'}');
 
-      final currentReadIds = _getReadIds();
-      final newReadIds = Set<String>.from(currentReadIds)..add(id);
+      final newReadIds = Set<String>.from(_getReadIds());
+      final newUnreadIds = Set<String>.from(store.unreadIds);
+      if (isRead) {
+        newReadIds.add(id);
+        newUnreadIds.remove(id);
+      } else {
+        newReadIds.remove(id);
+        newUnreadIds.add(id);
+      }
 
-      final success = await _saveReadIds(newReadIds);
-      if (!success) {
+      final saved = await _saveReadStates(
+        readIds: newReadIds,
+        unreadIds: newUnreadIds,
+      );
+      if (!saved) {
         return const NoticeResult.failure(NoticeFailure.server());
       }
-      store.replaceReadIds(newReadIds);
+      store.replaceReadStates(readIds: newReadIds, unreadIds: newUnreadIds);
 
       return const NoticeResult.success(true);
     } on DioException {
@@ -129,11 +154,16 @@ class NoticeRepositoryImpl implements NoticeRepository {
 
           final newReadIds = Set<String>.from(_getReadIds())
             ..addAll(data.notices.map((notice) => notice.id));
-          final success = await _saveReadIds(newReadIds);
-          if (!success) {
+          final newUnreadIds = Set<String>.from(store.unreadIds)
+            ..removeAll(data.notices.map((notice) => notice.id));
+          final saved = await _saveReadStates(
+            readIds: newReadIds,
+            unreadIds: newUnreadIds,
+          );
+          if (!saved) {
             return const NoticeResult.failure(NoticeFailure.server());
           }
-          store.replaceReadIds(newReadIds);
+          store.replaceReadStates(readIds: newReadIds, unreadIds: newUnreadIds);
 
           return NoticeResult.success(updated);
         },

@@ -1,5 +1,6 @@
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/semantics.dart';
 
 import '../../../../core/theme/app_spacing.dart';
 import '../../domain/notice.dart';
@@ -12,6 +13,9 @@ class NoticeCard extends StatelessWidget {
     required this.serverTime,
     required this.expanded,
     required this.onTap,
+    required this.onToggleRead,
+    required this.onCopyLink,
+    required this.canChangeReadState,
     super.key,
   });
 
@@ -19,6 +23,9 @@ class NoticeCard extends StatelessWidget {
   final DateTime serverTime;
   final bool expanded;
   final VoidCallback onTap;
+  final VoidCallback onToggleRead;
+  final VoidCallback onCopyLink;
+  final bool canChangeReadState;
 
   @override
   Widget build(BuildContext context) {
@@ -40,88 +47,117 @@ class NoticeCard extends StatelessWidget {
       if (expanded) body,
     ].join(', ');
 
-    return Semantics(
-      container: true,
-      button: true,
-      expanded: expanded,
-      label: semanticLabel,
-      hint: 'toggle_notice_hint'.tr(),
-      onTap: onTap,
-      child: ExcludeSemantics(
-        child: Card(
-          margin: EdgeInsets.zero,
-          clipBehavior: Clip.antiAlias,
-          color: colors.surface,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(AppSpacing.radiusL),
-            side: BorderSide(color: colors.outlineVariant),
-          ),
-          child: InkWell(
+    final toggleLabel = notice.isRead
+        ? 'mark_as_unread'.tr()
+        : 'mark_as_read'.tr();
+
+    return Card(
+      margin: EdgeInsets.zero,
+      clipBehavior: Clip.antiAlias,
+      color: colors.surface,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(AppSpacing.radiusL),
+        side: BorderSide(color: colors.outlineVariant),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Semantics(
+            container: true,
+            button: true,
+            expanded: expanded,
+            label: semanticLabel,
+            hint: 'toggle_notice_hint'.tr(),
             onTap: onTap,
-            child: Padding(
-              padding: const EdgeInsets.all(AppSpacing.m),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  _CategoryIcon(category: notice.category),
-                  const SizedBox(width: AppSpacing.m),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
+            customSemanticsActions: canChangeReadState
+                ? {CustomSemanticsAction(label: toggleLabel): onToggleRead}
+                : null,
+            child: ExcludeSemantics(
+              child: InkWell(
+                onTap: onTap,
+                child: Padding(
+                  padding: const EdgeInsets.all(AppSpacing.m),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      _CategoryIcon(category: notice.category),
+                      const SizedBox(width: AppSpacing.m),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              title,
+                              style: Theme.of(context).textTheme.titleMedium
+                                  ?.copyWith(
+                                    color: notice.isRead
+                                        ? colors.onSurfaceVariant
+                                        : colors.onSurface,
+                                    fontWeight: notice.isRead
+                                        ? FontWeight.normal
+                                        : FontWeight.bold,
+                                  ),
+                            ),
+                            const SizedBox(height: AppSpacing.xs),
+                            Text(
+                              '$time · $category',
+                              style: Theme.of(context).textTheme.bodyMedium
+                                  ?.copyWith(color: colors.onSurfaceVariant),
+                            ),
+                            AnimatedSize(
+                              duration: const Duration(milliseconds: 220),
+                              curve: Curves.easeInOut,
+                              alignment: Alignment.topCenter,
+                              child: expanded
+                                  ? Padding(
+                                      padding: const EdgeInsets.only(
+                                        top: AppSpacing.m,
+                                      ),
+                                      child: Text(
+                                        body,
+                                        style: Theme.of(context)
+                                            .textTheme
+                                            .bodyLarge
+                                            ?.copyWith(color: colors.onSurface),
+                                      ),
+                                    )
+                                  : const SizedBox.shrink(),
+                            ),
+                          ],
+                        ),
+                      ),
+                      if (!notice.isRead) ...[
+                        const SizedBox(width: AppSpacing.s),
                         Text(
-                          title,
-                          style: Theme.of(context).textTheme.titleMedium
+                          'new'.tr(),
+                          style: Theme.of(context).textTheme.labelLarge
                               ?.copyWith(
-                                color: notice.isRead
-                                    ? colors.onSurfaceVariant
-                                    : colors.onSurface,
-                                fontWeight: notice.isRead
-                                    ? FontWeight.normal
-                                    : FontWeight.bold,
+                                color: colors.primary,
+                                fontWeight: FontWeight.bold,
                               ),
                         ),
-                        const SizedBox(height: AppSpacing.xs),
-                        Text(
-                          '$time · $category',
-                          style: Theme.of(context).textTheme.bodyMedium
-                              ?.copyWith(color: colors.onSurfaceVariant),
-                        ),
-                        AnimatedSize(
-                          duration: const Duration(milliseconds: 220),
-                          curve: Curves.easeInOut,
-                          alignment: Alignment.topCenter,
-                          child: expanded
-                              ? Padding(
-                                  padding: const EdgeInsets.only(
-                                    top: AppSpacing.m,
-                                  ),
-                                  child: Text(
-                                    body,
-                                    style: Theme.of(context).textTheme.bodyLarge
-                                        ?.copyWith(color: colors.onSurface),
-                                  ),
-                                )
-                              : const SizedBox.shrink(),
-                        ),
                       ],
-                    ),
+                    ],
                   ),
-                  if (!notice.isRead) ...[
-                    const SizedBox(width: AppSpacing.s),
-                    Text(
-                      'new'.tr(),
-                      style: Theme.of(context).textTheme.labelLarge?.copyWith(
-                        color: colors.primary,
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-                  ],
-                ],
+                ),
               ),
             ),
           ),
-        ),
+          if (notice.link != null)
+            Padding(
+              padding: const EdgeInsets.only(
+                left: AppSpacing.m,
+                right: AppSpacing.m,
+                bottom: AppSpacing.s,
+              ),
+              child: ActionChip(
+                materialTapTargetSize: MaterialTapTargetSize.padded,
+                avatar: const Icon(Icons.attach_file, size: 18),
+                label: Text('attachment'.tr()),
+                onPressed: onCopyLink,
+              ),
+            ),
+        ],
       ),
     );
   }

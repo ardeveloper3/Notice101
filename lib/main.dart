@@ -24,13 +24,7 @@ void main() async {
   final sharedPrefs = await SharedPreferences.getInstance();
 
   final dio = Dio(BaseOptions(baseUrl: AppConfig.baseUrl));
-  final noticeStore = MockNoticeStore(
-    readIds:
-        sharedPrefs
-            .getStringList(MockNoticeStore.readIdsPreferenceKey)
-            ?.toSet() ??
-        {},
-  );
+  final noticeStore = MockNoticeStore.fromPreferences(sharedPrefs);
   dio.httpClientAdapter = MockHttpClientAdapter(store: noticeStore);
   final debugSwitch = DebugSwitchImpl();
   final connectivity = Connectivity();

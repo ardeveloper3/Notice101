@@ -8,6 +8,7 @@ part 'notice_repository.g.dart';
 abstract interface class NoticeRepository {
   Future<NoticeResult<NoticesResponse>> fetchNotices({bool unreadOnly = false});
   Future<NoticeResult<bool>> markAsRead(String id);
+  Future<NoticeResult<bool>> markAsUnread(String id);
   Future<NoticeResult<int>> markAllAsRead();
 }
 

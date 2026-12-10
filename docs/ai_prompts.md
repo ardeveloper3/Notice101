@@ -288,3 +288,59 @@ RULES
 OUTPUT
 Run build_runner, format, analyze and tests, and report the real results. List
 each changed file with its reason in simple words.
+
+## Step 6: Bonus Notice Features
+
+ROLE
+You are a senior Flutter engineer experienced in Riverpod, gesture UX and
+accessibility.
+
+GOAL
+Complete step 6 of "Notice 101": all three bonus features from the attached
+brief, without breaking any core behaviour. Read the brief and existing code
+first.
+
+INSTRUCTIONS
+
+1. Category filter chips
+- All, Unread, Exams, Classes, General (single selection, wrapping)
+- Check what already exists and only fill the gaps
+- Add a friendly translated empty view for a category with no notices
+
+2. Swipe to mark read or unread, with undo
+- Swiping a card toggles read/unread. The card is never deleted.
+- The swipe background shows an icon and text for the action.
+- Update the UI and unread badge instantly, then save.
+- Add POST /notices/{id}/unread to the mock API and repository. The unread
+  state must survive an app restart, even if the JSON says is_read: true.
+- Show a snackbar "Marked as read" or "Marked as unread" with Undo, dismissing
+  after about 4 seconds.
+- Undo must work even while the first save is still pending. Run saves for one
+  notice in order, so the latest choice wins.
+- If a save fails, restore the last saved state and show a friendly snackbar
+  with Retry instead of Undo.
+- Provide a screen reader action as an alternative to swiping.
+- In the Unread filter, a notice swiped to read leaves the list, and Undo brings
+  it back.
+
+3. Attachment chip
+- Show it only when a notice has a link.
+- Tapping the chip copies the link and shows "Link copied". It must not expand
+  the card or mark it read.
+- Check that the link field is mapped from JSON to the domain entity.
+
+4. Tests
+- category filters, swipe both ways, undo (including during a pending save),
+  failed save rollback, unread persisted after restart, attachment chip
+
+RULES
+- presentation never imports data
+- No new packages
+- All text in en.json and bn.json; colours and spacing from the theme
+- Existing tests must still pass
+- Append this full prompt to docs/ai_prompts.md
+- Do not commit
+
+OUTPUT
+Run build_runner, format, analyze and tests, and report the real results. List
+each changed file with its reason in simple words.

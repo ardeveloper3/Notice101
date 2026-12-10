@@ -22,8 +22,10 @@ class MockHttpClientAdapter implements HttpClientAdapter {
   }
 
   bool _isRead(Map<String, dynamic> notice) {
-    return notice['is_read'] == true ||
-        store.readIds.contains(notice['id'] as String);
+    return store.isRead(
+      notice['id'] as String,
+      fallback: notice['is_read'] == true,
+    );
   }
 
   ResponseBody _jsonResponse(Object data, {int statusCode = 200}) {
@@ -65,16 +67,14 @@ class MockHttpClientAdapter implements HttpClientAdapter {
         final noticeData = Map<String, dynamic>.from(
           notice as Map<String, dynamic>,
         );
-        if (_isRead(noticeData)) {
-          noticeData['is_read'] = true;
-        }
+        noticeData['is_read'] = _isRead(noticeData);
         return noticeData;
       }).toList();
 
       return _jsonResponse(data);
     }
 
-    if (method == 'POST' && path.contains('/read')) {
+    if (method == 'POST' && path.startsWith('/notices/')) {
       await Future.delayed(postDelay);
 
       if (path.endsWith('/read-all')) {
@@ -86,16 +86,17 @@ class MockHttpClientAdapter implements HttpClientAdapter {
         return _jsonResponse({'updated': updated});
       }
 
-      final regex = RegExp(r'/notices/([^/]+)/read');
+      final regex = RegExp(r'^/notices/([^/]+)/(read|unread)$');
       final match = regex.firstMatch(path);
       if (match != null) {
         final id = match.group(1);
+        final isRead = match.group(2) == 'read';
         final data = await _loadNoticesData();
         final notices = data['notices'] as List<dynamic>;
         if (notices.cast<Map<String, dynamic>>().any(
           (notice) => notice['id'] == id,
         )) {
-          return _jsonResponse({'id': id, 'is_read': true});
+          return _jsonResponse({'id': id, 'is_read': isRead});
         }
       }
     }

@@ -48,5 +48,14 @@
   "retry_action": "পুনরায় চেষ্টা",
   "skeleton_title": "নোটিশের শিরোনাম",
   "skeleton_time": "সময় ও বিভাগ",
-  "toggle_notice_hint": "নোটিশ খুলুন বা বন্ধ করুন"
+  "toggle_notice_hint": "নোটিশ খুলুন বা বন্ধ করুন",
+  "no_category_notices": "কোনো {} নোটিশ নেই",
+  "attachment": "সংযুক্তি",
+  "link_copied": "লিংক কপি হয়েছে",
+  "mark_as_read": "পঠিত হিসেবে চিহ্নিত করুন",
+  "mark_as_unread": "অপঠিত হিসেবে চিহ্নিত করুন",
+  "marked_as_read": "পঠিত হিসেবে চিহ্নিত হয়েছে",
+  "marked_as_unread": "অপঠিত হিসেবে চিহ্নিত হয়েছে",
+  "undo": "পূর্বাবস্থায় ফেরান",
+  "couldnt_update_notice": "নোটিশ আপডেট করা যায়নি"
 }

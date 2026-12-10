@@ -76,6 +76,30 @@ void main() {
       await firstTap;
     });
 
+    test('queues undo behind a pending save for the same notice', () async {
+      final markRead = Completer<NoticeResult<bool>>();
+      final markUnread = Completer<NoticeResult<bool>>();
+      repository.markAsReadCompleters['unread-1'] = markRead;
+      repository.markAsUnreadCompleters['unread-1'] = markUnread;
+
+      final firstSave = controller.setNoticeReadState('unread-1', isRead: true);
+      final undoSave = controller.setNoticeReadState('unread-1', isRead: false);
+
+      expect(_notice(container, 'unread-1').isRead, isFalse);
+      expect(repository.markAsReadCalls, 1);
+      expect(repository.markAsUnreadCalls, 0);
+
+      markRead.complete(const NoticeResult.success(true));
+      expect(_isSuccess(await firstSave), isTrue);
+      await Future<void>.delayed(Duration.zero);
+      expect(repository.markAsUnreadCalls, 1);
+
+      markUnread.complete(const NoticeResult.success(true));
+      expect(_isSuccess(await undoSave), isTrue);
+      expect(_notice(container, 'unread-1').isRead, isFalse);
+      expect(_state(container).pendingNoticeIds, isEmpty);
+    });
+
     test('mark-all rolls back only notices it changed', () async {
       final save = Completer<NoticeResult<int>>();
       repository.nextMarkAll = save;
@@ -281,7 +305,9 @@ class FakeNoticeRepository implements NoticeRepository {
   Completer<NoticeResult<bool>>? nextMarkAsRead;
   Completer<NoticeResult<int>>? nextMarkAll;
   final Map<String, Completer<NoticeResult<bool>>> markAsReadCompleters = {};
+  final Map<String, Completer<NoticeResult<bool>>> markAsUnreadCompleters = {};
   int markAsReadCalls = 0;
+  int markAsUnreadCalls = 0;
   int markAllCalls = 0;
 
   FakeNoticeRepository(this.response);
@@ -314,6 +340,26 @@ class FakeNoticeRepository implements NoticeRepository {
             .map(
               (notice) =>
                   notice.id == id ? notice.copyWith(isRead: true) : notice,
+            )
+            .toList(),
+      );
+    }
+    return result;
+  }
+
+  @override
+  Future<NoticeResult<bool>> markAsUnread(String id) async {
+    markAsUnreadCalls++;
+    final completer = markAsUnreadCompleters.remove(id);
+    final result = completer == null
+        ? const NoticeResult<bool>.success(true)
+        : await completer.future;
+    if (_isSuccess(result)) {
+      response = response.copyWith(
+        notices: response.notices
+            .map(
+              (notice) =>
+                  notice.id == id ? notice.copyWith(isRead: false) : notice,
             )
             .toList(),
       );

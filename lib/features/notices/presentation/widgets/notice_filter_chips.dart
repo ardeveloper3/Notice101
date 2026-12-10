@@ -24,6 +24,7 @@ class NoticeFilterChips extends StatelessWidget {
       NoticeFilter.unread: 'unread'.tr(),
       NoticeFilter.exams: 'exams'.tr(),
       NoticeFilter.classes: 'classes'.tr(),
+      NoticeFilter.general: 'general'.tr(),
     };
 
     return Wrap(

@@ -48,5 +48,14 @@
   "retry_action": "RETRY",
   "skeleton_title": "Notice title placeholder",
   "skeleton_time": "Time and category",
-  "toggle_notice_hint": "Expand or collapse notice"
+  "toggle_notice_hint": "Expand or collapse notice",
+  "no_category_notices": "No {} notices yet",
+  "attachment": "Attachment",
+  "link_copied": "Link copied",
+  "mark_as_read": "Mark as read",
+  "mark_as_unread": "Mark as unread",
+  "marked_as_read": "Marked as read",
+  "marked_as_unread": "Marked as unread",
+  "undo": "Undo",
+  "couldnt_update_notice": "Couldn't update notice"
 }

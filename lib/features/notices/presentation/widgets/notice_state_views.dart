@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:skeletonizer/skeletonizer.dart';
 
 import '../../../../core/theme/app_spacing.dart';
+import '../../domain/notice_category.dart';
 
 class NoticeLoadingView extends StatelessWidget {
   const NoticeLoadingView({super.key});
@@ -59,9 +60,14 @@ class NoticeLoadingView extends StatelessWidget {
 }
 
 class NoticeEmptyView extends StatelessWidget {
-  const NoticeEmptyView({super.key, required this.caughtUp});
+  const NoticeEmptyView({
+    super.key,
+    required this.caughtUp,
+    this.emptyCategory,
+  });
 
   final bool caughtUp;
+  final NoticeCategory? emptyCategory;
 
   @override
   Widget build(BuildContext context) {
@@ -83,7 +89,11 @@ class NoticeEmptyView extends StatelessWidget {
             ),
             const SizedBox(height: AppSpacing.m),
             Text(
-              caughtUp ? 'all_caught_up'.tr() : 'no_notices_yet'.tr(),
+              caughtUp
+                  ? 'all_caught_up'.tr()
+                  : emptyCategory == null
+                  ? 'no_notices_yet'.tr()
+                  : 'no_category_notices'.tr(args: [emptyCategory!.name.tr()]),
               textAlign: TextAlign.center,
               style: Theme.of(context).textTheme.titleLarge,
             ),

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 import '../domain/notice.dart';
@@ -12,6 +14,11 @@ Duration? _disableAutomaticRetry(int retryCount, Object error) => null;
 
 @Riverpod(retry: _disableAutomaticRetry)
 class NoticeBoardController extends _$NoticeBoardController {
+  final Map<String, Future<void>> _noticeSaveQueues = {};
+  final Map<String, int> _noticeSaveRevisions = {};
+  final Map<String, bool> _savedReadStates = {};
+  final Set<String> _readOverrides = {};
+
   NoticeRepository get _repository => ref.read(noticeRepositoryProvider);
 
   @override
@@ -19,8 +26,15 @@ class NoticeBoardController extends _$NoticeBoardController {
     final result = await _fetchNotices();
     return foldNoticeResult(
       result,
-      success: (data) =>
-          NoticeBoardState(notices: data.notices, serverTime: data.serverTime),
+      success: (data) {
+        for (final notice in data.notices) {
+          _savedReadStates.putIfAbsent(notice.id, () => notice.isRead);
+        }
+        return NoticeBoardState(
+          notices: data.notices,
+          serverTime: data.serverTime,
+        );
+      },
       failure: (failure) => throw NoticeBoardLoadFailure(failure),
     );
   }
@@ -67,14 +81,17 @@ class NoticeBoardController extends _$NoticeBoardController {
         final latest = _current;
         if (latest == null) return _unavailableResult();
 
-        final latestReadIds = latest.notices
-            .where((notice) => notice.isRead)
-            .map((notice) => notice.id)
-            .toSet();
+        final latestById = {
+          for (final notice in latest.notices) notice.id: notice,
+        };
         final notices = response.notices.map((notice) {
-          if (notice.isRead || latestReadIds.contains(notice.id)) {
-            return notice.copyWith(isRead: true);
+          final local = latestById[notice.id];
+          if (local != null &&
+              (_readOverrides.contains(notice.id) ||
+                  latest.pendingNoticeIds.contains(notice.id))) {
+            return notice.copyWith(isRead: local.isRead);
           }
+          _savedReadStates[notice.id] = notice.isRead;
           return notice;
         }).toList();
 
@@ -104,7 +121,73 @@ class NoticeBoardController extends _$NoticeBoardController {
       return const NoticeResult.success(true);
     }
 
-    return _saveNoticeAsRead(id);
+    return setNoticeReadState(id, isRead: true);
+  }
+
+  Future<NoticeResult<bool>> setNoticeReadState(
+    String id, {
+    required bool isRead,
+  }) async {
+    final current = _current;
+    if (current == null) return _unavailableResult();
+    if (current.isMarkAllPending) return const NoticeResult.success(true);
+
+    final notice = _findNotice(current.notices, id);
+    if (notice == null) return _unavailableResult();
+    if (notice.isRead == isRead) return const NoticeResult.success(true);
+
+    _savedReadStates.putIfAbsent(id, () => notice.isRead);
+    _readOverrides.add(id);
+    final revision = (_noticeSaveRevisions[id] ?? 0) + 1;
+    _noticeSaveRevisions[id] = revision;
+    state = AsyncData(
+      current.copyWith(
+        notices: _setRead(current.notices, {id}, isRead: isRead),
+        pendingNoticeIds: {...current.pendingNoticeIds, id},
+      ),
+    );
+
+    final completion = Completer<NoticeResult<bool>>();
+    late final Future<void> queued;
+    Future<void> save() async {
+      final result = await _saveNoticeReadState(id, isRead: isRead);
+      if (_isSuccess(result)) {
+        _savedReadStates[id] = isRead;
+      }
+
+      final latest = _current;
+      final isLatest = _noticeSaveRevisions[id] == revision;
+      if (latest != null && isLatest) {
+        final pending = {...latest.pendingNoticeIds}..remove(id);
+        state = AsyncData(
+          latest.copyWith(
+            notices: _isFailure(result)
+                ? _restoreReadStates(latest.notices, {id})
+                : latest.notices,
+            pendingNoticeIds: pending,
+          ),
+        );
+      }
+
+      if (isLatest) _noticeSaveQueues.remove(id);
+      completion.complete(
+        _isFailure(result) && isLatest
+            ? result
+            : const NoticeResult.success(true),
+      );
+    }
+
+    final previous = _noticeSaveQueues[id];
+    queued = previous == null ? save() : previous.then((_) => save());
+    _noticeSaveQueues[id] = queued;
+    unawaited(
+      queued.whenComplete(() {
+        if (identical(_noticeSaveQueues[id], queued)) {
+          _noticeSaveQueues.remove(id);
+        }
+      }),
+    );
+    return completion.future;
   }
 
   Future<NoticeResult<bool>> retryMarkAsRead(String id) async {
@@ -117,41 +200,7 @@ class NoticeBoardController extends _$NoticeBoardController {
       return const NoticeResult.success(true);
     }
 
-    return _saveNoticeAsRead(id);
-  }
-
-  Future<NoticeResult<bool>> _saveNoticeAsRead(String id) async {
-    final current = _current;
-    if (current == null) return _unavailableResult();
-
-    state = AsyncData(
-      current.copyWith(
-        notices: _setRead(current.notices, {id}, isRead: true),
-        pendingNoticeIds: {...current.pendingNoticeIds, id},
-      ),
-    );
-
-    final result = await _saveOne(id);
-    final latest = _current;
-    if (latest == null) return result;
-
-    final pending = {...latest.pendingNoticeIds}..remove(id);
-    return foldNoticeResult(
-      result,
-      success: (_) {
-        state = AsyncData(latest.copyWith(pendingNoticeIds: pending));
-        return const NoticeResult.success(true);
-      },
-      failure: (failure) {
-        state = AsyncData(
-          latest.copyWith(
-            notices: _setRead(latest.notices, {id}, isRead: false),
-            pendingNoticeIds: pending,
-          ),
-        );
-        return NoticeResult.failure(failure);
-      },
-    );
+    return setNoticeReadState(id, isRead: true);
   }
 
   Future<NoticeResult<int>> markAllAsRead() async {
@@ -169,6 +218,10 @@ class NoticeBoardController extends _$NoticeBoardController {
         .toSet();
     if (changedIds.isEmpty) return const NoticeResult.success(0);
 
+    _readOverrides.addAll(changedIds);
+    for (final notice in current.notices) {
+      _savedReadStates.putIfAbsent(notice.id, () => notice.isRead);
+    }
     state = AsyncData(
       current.copyWith(
         notices: _setRead(current.notices, changedIds, isRead: true),
@@ -194,6 +247,10 @@ class NoticeBoardController extends _$NoticeBoardController {
         .toSet();
     if (changedIds.isEmpty) return const NoticeResult.success(0);
 
+    _readOverrides.addAll(changedIds);
+    for (final notice in current.notices) {
+      _savedReadStates.putIfAbsent(notice.id, () => notice.isRead);
+    }
     state = AsyncData(
       current.copyWith(
         notices: _setRead(current.notices, changedIds, isRead: true),
@@ -213,13 +270,12 @@ class NoticeBoardController extends _$NoticeBoardController {
     return foldNoticeResult(
       result,
       success: (updated) {
+        for (final id in changedIds) {
+          _savedReadStates[id] = true;
+        }
         state = AsyncData(
           latest.copyWith(
-            notices: _setRead(
-              latest.notices,
-              latest.notices.map((notice) => notice.id).toSet(),
-              isRead: true,
-            ),
+            notices: _setRead(latest.notices, changedIds, isRead: true),
             isMarkAllPending: false,
           ),
         );
@@ -228,7 +284,7 @@ class NoticeBoardController extends _$NoticeBoardController {
       failure: (failure) {
         state = AsyncData(
           latest.copyWith(
-            notices: _setRead(latest.notices, changedIds, isRead: false),
+            notices: _restoreReadStates(latest.notices, changedIds),
             isMarkAllPending: false,
           ),
         );
@@ -252,9 +308,14 @@ class NoticeBoardController extends _$NoticeBoardController {
     }
   }
 
-  Future<NoticeResult<bool>> _saveOne(String id) async {
+  Future<NoticeResult<bool>> _saveNoticeReadState(
+    String id, {
+    required bool isRead,
+  }) async {
     try {
-      return await _repository.markAsRead(id);
+      return isRead
+          ? await _repository.markAsRead(id)
+          : await _repository.markAsUnread(id);
     } on Exception {
       return const NoticeResult.failure(NoticeFailure.unknown());
     }
@@ -281,6 +342,28 @@ class NoticeBoardController extends _$NoticeBoardController {
         )
         .toList(growable: false);
   }
+
+  List<Notice> _restoreReadStates(List<Notice> notices, Set<String> ids) {
+    return notices
+        .map(
+          (notice) => ids.contains(notice.id)
+              ? notice.copyWith(
+                  isRead: _savedReadStates[notice.id] ?? notice.isRead,
+                )
+              : notice,
+        )
+        .toList(growable: false);
+  }
+
+  bool _isSuccess<T>(NoticeResult<T> result) {
+    return foldNoticeResult(
+      result,
+      success: (_) => true,
+      failure: (_) => false,
+    );
+  }
+
+  bool _isFailure<T>(NoticeResult<T> result) => !_isSuccess(result);
 }
 
 class NoticeBoardLoadFailure implements Exception {

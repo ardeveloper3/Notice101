@@ -29,11 +29,7 @@ void main() {
     // Mock SharedPreferences
     SharedPreferences.setMockInitialValues({});
     prefs = await SharedPreferences.getInstance();
-    noticeStore = MockNoticeStore(
-      readIds:
-          prefs.getStringList(MockNoticeStore.readIdsPreferenceKey)?.toSet() ??
-          {},
-    );
+    noticeStore = MockNoticeStore.fromPreferences(prefs);
 
     // Mock Connectivity
     mockConnectivity = MockConnectivity();
@@ -67,6 +63,10 @@ void main() {
         expect(data.notices.length, 12);
         expect(data.notices.first.id, 'n_001');
         expect(data.notices.where((notice) => !notice.isRead).length, 6);
+        expect(
+          data.notices.firstWhere((notice) => notice.id == '6').link,
+          'https://school.edu/exams/practical',
+        );
       },
       failure: (f) => fail('Should have succeeded'),
     );
@@ -92,11 +92,7 @@ void main() {
       isTrue,
     );
 
-    final restoredStore = MockNoticeStore(
-      readIds:
-          prefs.getStringList(MockNoticeStore.readIdsPreferenceKey)?.toSet() ??
-          {},
-    );
+    final restoredStore = MockNoticeStore.fromPreferences(prefs);
     final restoredDio = Dio()
       ..httpClientAdapter = MockHttpClientAdapter(
         store: restoredStore,
@@ -129,6 +125,40 @@ void main() {
         expect(data.notices.every((notice) => !notice.isRead), isTrue);
       },
       failure: (f) => fail('Should have succeeded'),
+    );
+  });
+
+  test('Marking a JSON-read notice unread persists across a restart', () async {
+    final result = await repository.markAsUnread('n_002');
+    expect(
+      foldNoticeResult(result, success: (_) => true, failure: (_) => false),
+      isTrue,
+    );
+
+    final restoredStore = MockNoticeStore.fromPreferences(prefs);
+    final restoredRepository = NoticeRepositoryImpl(
+      dio: Dio()
+        ..httpClientAdapter = MockHttpClientAdapter(
+          store: restoredStore,
+          getDelay: Duration.zero,
+          postDelay: Duration.zero,
+        ),
+      prefs: prefs,
+      connectivity: mockConnectivity,
+      debugSwitch: debugSwitch,
+      store: restoredStore,
+    );
+
+    final fetchResult = await restoredRepository.fetchNotices();
+    foldNoticeResult<NoticesResponse, void>(
+      fetchResult,
+      success: (data) {
+        expect(
+          data.notices.firstWhere((notice) => notice.id == 'n_002').isRead,
+          isFalse,
+        );
+      },
+      failure: (_) => fail('Should have succeeded'),
     );
   });
 

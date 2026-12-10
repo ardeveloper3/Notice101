@@ -34,7 +34,7 @@ final class NoticeBoardControllerProvider
 }
 
 String _$noticeBoardControllerHash() =>
-    r'54b3ddc26513ca98ff7cc290d5974dc28f678b90';
+    r'38803391646697c2afd3a5ef7e4aceb9ca305daa';
 
 abstract class _$NoticeBoardController
     extends $AsyncNotifier<NoticeBoardState> {

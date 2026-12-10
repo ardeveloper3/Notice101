@@ -5,6 +5,8 @@ import 'dart:io';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter/semantics.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:ten_minute_school_assessment/core/theme/app_theme.dart';
@@ -100,6 +102,154 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text("You're all caught up"), findsOneWidget);
+  });
+
+  testWidgets('category filters show a translated empty state', (tester) async {
+    await _pumpScreen(tester, FakeNoticeRepository(_response()));
+
+    await tester.tap(find.text('Exams'));
+    await tester.pumpAndSettle();
+    expect(find.byType(NoticeCard), findsOneWidget);
+
+    await tester.tap(find.text('General'));
+    await tester.pumpAndSettle();
+    expect(find.text('No General notices yet'), findsOneWidget);
+  });
+
+  testWidgets('notice exposes a screen reader mark-read action', (
+    tester,
+  ) async {
+    final semantics = tester.ensureSemantics();
+    addTearDown(semantics.dispose);
+    await _pumpScreen(tester, FakeNoticeRepository(_response()));
+
+    final noticeNode = tester.getSemantics(
+      find.bySemanticsLabel('Unread notice, 1 hour ago, Exams, New'),
+    );
+    expect(
+      noticeNode.getSemanticsData().customSemanticsActionIds,
+      contains(
+        CustomSemanticsAction.getIdentifier(
+          const CustomSemanticsAction(label: 'Mark as read'),
+        ),
+      ),
+    );
+  });
+
+  testWidgets(
+    'swiping read and unread notices toggles state and supports undo',
+    (tester) async {
+      await _pumpScreen(tester, FakeNoticeRepository(_response()));
+
+      await tester.drag(
+        find.byKey(const ValueKey('swipe-read')),
+        const Offset(500, 0),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Marked as unread'), findsOneWidget);
+      expect(find.text('New'), findsNWidgets(2));
+
+      await tester.tap(find.text('Undo'));
+      await tester.pumpAndSettle();
+      expect(find.text('New'), findsOneWidget);
+
+      await tester.tap(find.text('Unread'));
+      await tester.pumpAndSettle();
+      await tester.drag(
+        find.byKey(const ValueKey('swipe-unread')),
+        const Offset(-500, 0),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text("You're all caught up"), findsOneWidget);
+      expect(find.text('Marked as read'), findsOneWidget);
+
+      await tester.tap(find.text('Undo'));
+      await tester.pumpAndSettle();
+      expect(find.text('Unread notice'), findsOneWidget);
+    },
+  );
+
+  testWidgets('undo queues behind a pending swipe save', (tester) async {
+    final pendingRead = Completer<NoticeResult<bool>>();
+    final repository = FakeNoticeRepository(
+      _response(),
+      nextMarkAsRead: pendingRead,
+    );
+    await _pumpScreen(tester, repository);
+
+    await tester.drag(
+      find.byKey(const ValueKey('swipe-unread')),
+      const Offset(-500, 0),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Marked as read'), findsOneWidget);
+
+    await tester.tap(find.text('Undo'));
+    await tester.pumpAndSettle();
+    expect(find.text('Unread notice'), findsOneWidget);
+    expect(repository.markAsUnreadCalls, 0);
+
+    pendingRead.complete(const NoticeResult.success(true));
+    await tester.pumpAndSettle();
+    expect(repository.markAsUnreadCalls, 1);
+    expect(find.text('New'), findsOneWidget);
+  });
+
+  testWidgets('failed swipe save rolls back and offers retry', (tester) async {
+    final failedRead = Completer<NoticeResult<bool>>()
+      ..complete(const NoticeResult.failure(NoticeFailure.server()));
+    final repository = FakeNoticeRepository(
+      _response(),
+      nextMarkAsRead: failedRead,
+    );
+    await _pumpScreen(tester, repository);
+
+    await tester.drag(
+      find.byKey(const ValueKey('swipe-unread')),
+      const Offset(-500, 0),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Unread notice'), findsOneWidget);
+    expect(find.text('New'), findsOneWidget);
+    expect(find.text("Couldn't update notice"), findsOneWidget);
+
+    await tester.tap(find.text('RETRY'));
+    await tester.pumpAndSettle();
+    expect(repository.markAsReadCalls, 2);
+    expect(find.text('New'), findsNothing);
+  });
+
+  testWidgets('attachment chip copies the link without opening the notice', (
+    tester,
+  ) async {
+    String? copiedText;
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+      SystemChannels.platform,
+      (call) async {
+        if (call.method == 'Clipboard.setData') {
+          copiedText =
+              (call.arguments as Map<Object?, Object?>)['text'] as String;
+        }
+        return null;
+      },
+    );
+    addTearDown(
+      () => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+        SystemChannels.platform,
+        null,
+      ),
+    );
+    final repository = FakeNoticeRepository(_response());
+    await _pumpScreen(tester, repository);
+
+    await tester.tap(find.text('Attachment'));
+    await tester.pumpAndSettle();
+
+    expect(copiedText, 'https://example.test/notice');
+    expect(find.text('Link copied'), findsOneWidget);
+    expect(find.text('Unread body'), findsNothing);
+    expect(repository.markAsReadCalls, 0);
   });
 
   testWidgets('keeps notices after refresh failure and retries', (
@@ -210,6 +360,7 @@ NoticesResponse _response({bool allRead = false}) {
         bodyBn: 'অপঠিত বিবরণ',
         publishedAt: DateTime(2026, 12, 10, 20),
         isRead: allRead,
+        link: 'https://example.test/notice',
       ),
       Notice(
         id: 'read',
@@ -291,7 +442,9 @@ class FakeNoticeRepository implements NoticeRepository {
   final List<NoticeResult<NoticesResponse>> _fetchResults;
   Completer<NoticeResult<bool>>? nextMarkAsRead;
   Completer<NoticeResult<int>>? nextMarkAll;
+  Completer<NoticeResult<bool>>? nextMarkUnread;
   int markAsReadCalls = 0;
+  int markAsUnreadCalls = 0;
   int markAllCalls = 0;
 
   @override
@@ -342,6 +495,15 @@ class FakeNoticeRepository implements NoticeRepository {
     nextMarkAll = null;
     if (completer != null) return completer.future;
     return const NoticeResult.success(1);
+  }
+
+  @override
+  Future<NoticeResult<bool>> markAsUnread(String id) async {
+    markAsUnreadCalls++;
+    final completer = nextMarkUnread;
+    nextMarkUnread = null;
+    if (completer != null) return completer.future;
+    return const NoticeResult.success(true);
   }
 }
 

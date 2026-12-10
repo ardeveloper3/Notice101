@@ -5,7 +5,7 @@ import '../domain/notice_category.dart';
 
 part 'notice_board_state.freezed.dart';
 
-enum NoticeFilter { all, unread, exams, classes }
+enum NoticeFilter { all, unread, exams, classes, general }
 
 @freezed
 abstract class NoticeBoardState with _$NoticeBoardState {
@@ -27,6 +27,7 @@ abstract class NoticeBoardState with _$NoticeBoardState {
         NoticeFilter.unread => !notice.isRead || notice.id == expandedNoticeId,
         NoticeFilter.exams => notice.category == NoticeCategory.exams,
         NoticeFilter.classes => notice.category == NoticeCategory.classes,
+        NoticeFilter.general => notice.category == NoticeCategory.general,
       };
     }).toList();
     visible.sort((a, b) => b.publishedAt.compareTo(a.publishedAt));

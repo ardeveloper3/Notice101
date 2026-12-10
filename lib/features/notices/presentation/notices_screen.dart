@@ -4,9 +4,11 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter/services.dart';
 
 import '../../../core/theme/app_spacing.dart';
 import '../domain/debug_switch.dart';
+import '../domain/notice_category.dart';
 import '../domain/notice_result.dart';
 import 'notice_board_controller.dart';
 import 'notice_board_state.dart';
@@ -132,6 +134,12 @@ class _NoticesScreenState extends ConsumerState<NoticesScreen> {
         notices.isEmpty &&
         state.filter == NoticeFilter.unread &&
         state.notices.isNotEmpty;
+    final emptyCategory = switch (state.filter) {
+      NoticeFilter.exams => NoticeCategory.exams,
+      NoticeFilter.classes => NoticeCategory.classes,
+      NoticeFilter.general => NoticeCategory.general,
+      _ => null,
+    };
 
     return RefreshIndicator(
       semanticsLabel: 'refresh_notices'.tr(),
@@ -159,7 +167,10 @@ class _NoticesScreenState extends ConsumerState<NoticesScreen> {
           if (notices.isEmpty)
             SliverFillRemaining(
               hasScrollBody: false,
-              child: NoticeEmptyView(caughtUp: caughtUp),
+              child: NoticeEmptyView(
+                caughtUp: caughtUp,
+                emptyCategory: emptyCategory,
+              ),
             )
           else
             SliverPadding(
@@ -175,12 +186,39 @@ class _NoticesScreenState extends ConsumerState<NoticesScreen> {
                     const SizedBox(height: AppSpacing.s),
                 itemBuilder: (context, index) {
                   final notice = notices[index];
-                  return NoticeCard(
-                    key: ValueKey(notice.id),
-                    notice: notice,
-                    serverTime: state.serverTime,
-                    expanded: state.expandedNoticeId == notice.id,
-                    onTap: () => unawaited(_openNotice(notice.id)),
+                  return Dismissible(
+                    key: ValueKey('swipe-${notice.id}'),
+                    direction: DismissDirection.horizontal,
+                    background: _swipeBackground(context, markAsRead: false),
+                    secondaryBackground: _swipeBackground(
+                      context,
+                      markAsRead: true,
+                    ),
+                    confirmDismiss: (direction) async {
+                      final markAsRead =
+                          direction == DismissDirection.endToStart;
+                      if (state.isMarkAllPending ||
+                          markAsRead == notice.isRead) {
+                        return false;
+                      }
+                      unawaited(
+                        _changeReadState(notice.id, isRead: markAsRead),
+                      );
+                      return false;
+                    },
+                    child: NoticeCard(
+                      notice: notice,
+                      serverTime: state.serverTime,
+                      expanded: state.expandedNoticeId == notice.id,
+                      canChangeReadState: !state.isMarkAllPending,
+                      onTap: () => unawaited(_openNotice(notice.id)),
+                      onToggleRead: () => unawaited(
+                        _changeReadState(notice.id, isRead: !notice.isRead),
+                      ),
+                      onCopyLink: notice.link == null
+                          ? () {}
+                          : () => unawaited(_copyLink(notice.link!)),
+                    ),
                   );
                 },
               ),
@@ -204,6 +242,74 @@ class _NoticesScreenState extends ConsumerState<NoticesScreen> {
     if (_isFailure(result)) {
       _showSaveFailure(controller.retryMarkAllAsRead);
     }
+  }
+
+  Future<void> _changeReadState(
+    String id, {
+    required bool isRead,
+    bool showUndo = true,
+  }) async {
+    final controller = ref.read(noticeBoardControllerProvider.notifier);
+    final save = controller.setNoticeReadState(id, isRead: isRead);
+    if (showUndo) {
+      _showSnackbar(
+        message: isRead ? 'marked_as_read'.tr() : 'marked_as_unread'.tr(),
+        action: 'undo'.tr(),
+        onPressed: () => unawaited(_changeReadState(id, isRead: !isRead)),
+      );
+    }
+
+    if (_isFailure(await save)) {
+      _showReadStateFailure(id, isRead);
+    }
+  }
+
+  void _showReadStateFailure(String id, bool isRead) {
+    _showSnackbar(
+      message: 'couldnt_update_notice'.tr(),
+      action: 'retry_action'.tr(),
+      onPressed: () =>
+          unawaited(_changeReadState(id, isRead: isRead, showUndo: false)),
+    );
+  }
+
+  Widget _swipeBackground(BuildContext context, {required bool markAsRead}) {
+    final colors = Theme.of(context).colorScheme;
+    return Container(
+      alignment: markAsRead
+          ? AlignmentDirectional.centerEnd
+          : AlignmentDirectional.centerStart,
+      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.l),
+      color: markAsRead ? colors.primaryContainer : colors.secondaryContainer,
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(
+            markAsRead
+                ? Icons.mark_email_read_outlined
+                : Icons.mark_email_unread_outlined,
+            color: markAsRead
+                ? colors.onPrimaryContainer
+                : colors.onSecondaryContainer,
+          ),
+          const SizedBox(width: AppSpacing.s),
+          Text(
+            markAsRead ? 'mark_as_read'.tr() : 'mark_as_unread'.tr(),
+            style: TextStyle(
+              color: markAsRead
+                  ? colors.onPrimaryContainer
+                  : colors.onSecondaryContainer,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Future<void> _copyLink(String link) async {
+    await Clipboard.setData(ClipboardData(text: link));
+    if (!mounted) return;
+    _showSnackbar(message: 'link_copied'.tr());
   }
 
   Future<void> _retryLoad() async {
@@ -240,8 +346,8 @@ class _NoticesScreenState extends ConsumerState<NoticesScreen> {
 
   void _showSnackbar({
     required String message,
-    required String action,
-    required VoidCallback onPressed,
+    String? action,
+    VoidCallback? onPressed,
   }) {
     final messenger = ScaffoldMessenger.of(context);
     messenger.removeCurrentSnackBar();
@@ -250,7 +356,9 @@ class _NoticesScreenState extends ConsumerState<NoticesScreen> {
         content: Text(message),
         duration: const Duration(seconds: 4),
         persist: false,
-        action: SnackBarAction(label: action, onPressed: onPressed),
+        action: action == null || onPressed == null
+            ? null
+            : SnackBarAction(label: action, onPressed: onPressed),
       ),
     );
   }
