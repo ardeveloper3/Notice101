@@ -1,3 +1,127 @@
 {
-  "notices": []
+  "server_time": "2026-12-10T21:00:00",
+  "notices": [
+    {
+      "id": "n_001",
+      "category": "classes",
+      "title_en": "Class rescheduled",
+      "title_bn": "ক্লাসের সময় পরিবর্তন",
+      "body_en": "Tomorrow's Math class moves from 4 PM to 5 PM.",
+      "body_bn": "আগামীকালের গণিত ক্লাস বিকাল ৪টার বদলে ৫টায় হবে।",
+      "published_at": "2026-12-10T09:45:00",
+      "is_read": false
+    },
+    {
+      "id": "n_002",
+      "category": "general",
+      "title_en": "Holiday notice",
+      "title_bn": "ছুটির বিজ্ঞপ্তি",
+      "body_en": "Classes will be off on Monday for the national holiday.",
+      "body_bn": "জাতীয় ছুটির কারণে সোমবার ক্লাস বন্ধ থাকবে।",
+      "published_at": "2026-12-10T11:59:59",
+      "is_read": true
+    },
+    {
+      "id": "n_003",
+      "category": "exams",
+      "title_en": "Exam reminder",
+      "title_bn": "পরীক্ষার অনুস্মারক",
+      "body_en": "Model Test 2 starts tomorrow at 10 AM. Be ready 10 minutes early.",
+      "body_bn": "মডেল টেস্ট ২ আগামীকাল সকাল ১০টায় শুরু হবে। ১০ মিনিট আগে প্রস্তুত থাকুন।",
+      "published_at": "2026-12-10T16:00:01",
+      "is_read": false
+    },
+    {
+      "id": "n_004",
+      "category": "general",
+      "title_en": "App update available",
+      "title_bn": "অ্যাপের নতুন সংস্করণ এসেছে",
+      "body_en": "Update the app to get the latest fixes and features.",
+      "body_bn": "সর্বশেষ ফিক্স ও ফিচার পেতে অ্যাপ আপডেট করুন।",
+      "published_at": "2026-12-10T17:30:00",
+      "is_read": true
+    },
+    {
+      "id": "n_005",
+      "category": "classes",
+      "title_en": "Live class recording available",
+      "title_bn": "লাইভ ক্লাসের রেকর্ডিং পাওয়া যাচ্ছে",
+      "body_en": "Yesterday's English class recording is now available.",
+      "body_bn": "গতকালের ইংরেজি ক্লাসের রেকর্ডিং এখন পাওয়া যাচ্ছে।",
+      "published_at": "2026-12-10T19:00:00",
+      "is_read": true
+    },
+    {
+      "id": "6",
+      "category": "exams",
+      "title_en": "Practical Exam Dates",
+      "title_bn": "ব্যবহারিক পরীক্ষার তারিখ",
+      "body_en": "Practical exams for Chemistry will start from the 20th of December.",
+      "body_bn": "রসায়ন বিষয়ের ব্যবহারিক পরীক্ষা ২০ ডিসেম্বর থেকে শুরু হবে।",
+      "published_at": "2026-12-10T15:30:00",
+      "is_read": false,
+      "link": "https://school.edu/exams/practical"
+    },
+    {
+      "id": "7",
+      "category": "classes",
+      "title_en": "Guest Lecture",
+      "title_bn": "অতিথি বক্তৃতা",
+      "body_en": "Join the guest lecture on AI by Dr. Rahim this Friday at 11 AM.",
+      "body_bn": "এই শুক্রবার সকাল ১১ টায় ডঃ রহিমের এআই বিষয়ক অতিথি বক্তৃতায় যোগ দিন।",
+      "published_at": "2026-12-10T09:00:00",
+      "is_read": false
+    },
+    {
+      "id": "8",
+      "category": "general",
+      "title_en": "Library Books Return",
+      "title_bn": "লাইব্রেরির বই ফেরত",
+      "body_en": "All borrowed library books must be returned before the winter vacation.",
+      "body_bn": "শীতকালীন অবকাশের আগে লাইব্রেরি থেকে ধার করা সব বই ফেরত দিতে হবে।",
+      "published_at": "2026-12-09T16:00:00",
+      "is_read": true
+    },
+    {
+      "id": "9",
+      "category": "exams",
+      "title_en": "Mock Test Series",
+      "title_bn": "মক টেস্ট সিরিজ",
+      "body_en": "Sign up for the upcoming math mock test series to improve your performance.",
+      "body_bn": "আপনার পারফরম্যান্স উন্নত করতে আসন্ন গণিত মক টেস্ট সিরিজের জন্য সাইন আপ করুন।",
+      "published_at": "2026-12-08T11:00:00",
+      "is_read": false,
+      "link": "https://school.edu/mock-test"
+    },
+    {
+      "id": "10",
+      "category": "classes",
+      "title_en": "Sports Day Practice",
+      "title_bn": "ক্রীড়া দিবসের অনুশীলন",
+      "body_en": "Sports day practice will be held every morning at 7 AM in the main field.",
+      "body_bn": "প্রতিদিন সকাল ৭টায় প্রধান মাঠে ক্রীড়া দিবসের অনুশীলন অনুষ্ঠিত হবে।",
+      "published_at": "2026-12-07T08:00:00",
+      "is_read": true
+    },
+    {
+      "id": "11",
+      "category": "general",
+      "title_en": "Uniform Policy Update",
+      "title_bn": "ইউনিফর্ম নীতি আপডেট",
+      "body_en": "Please note the updated uniform guidelines starting from next month.",
+      "body_bn": "অনুগ্রহ করে আগামী মাস থেকে শুরু হওয়া আপডেট করা ইউনিফর্ম নির্দেশিকাগুলো দেখে নিন।",
+      "published_at": "2026-12-06T12:00:00",
+      "is_read": true
+    },
+    {
+      "id": "12",
+      "category": "exams",
+      "title_en": "Registration Deadline",
+      "title_bn": "নিবন্ধনের সময়সীমা",
+      "body_en": "Last date for final exam registration is December 15th.",
+      "body_bn": "চূড়ান্ত পরীক্ষার নিবন্ধনের শেষ তারিখ ১৫ ডিসেম্বর।",
+      "published_at": "2026-12-05T10:00:00",
+      "is_read": false
+    }
+  ]
 }

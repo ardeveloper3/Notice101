@@ -89,3 +89,68 @@ RULES
 
 OUTPUT
 List each file changed and explain the reason in simple words.
+
+## Step 3: Mock Data, Models, Mock API and Repository
+
+ROLE
+You are a senior software engineer with strong Flutter, Dart 3, Dio, freezed and
+Riverpod codegen experience.
+
+GOAL
+Complete step 3 of "Notice 101": mock data, models, mock API and repository.
+Read the existing code and the attached brief first. No UI and no screen state
+management in this step.
+
+INSTRUCTIONS
+
+1. Mock data (assets/mock/notices.json)
+- Exactly 12 notices: the 5 from the brief with their text and read flags
+  unchanged, plus 7 new fictional ones in natural English and Bangla.
+- Fields: id, category (classes, exams, general), title_en, title_bn, body_en,
+  body_bn, published_at, is_read, and an optional link on two new notices.
+- Add top-level server_time "2026-12-10T21:00:00". Make published_at a full ISO
+  date-time on or before it. Keep the given times for the original 5 and spread
+  dates so we can show hours ago, yesterday and weekdays.
+
+2. Domain (features/notices/domain/), pure Dart, no Dio or storage imports
+- freezed Notice entity and category enum
+- NoticeRepository interface: fetch all or unread (returning server time and
+  notices), mark one read, mark all read
+- A simple failure type, so raw errors never reach the UI
+- An interface for a "fail the next load or save once" debug switch
+- Riverpod providers for these interfaces, overridden in main.dart
+
+3. Data (features/notices/data/)
+- freezed + json_serializable DTOs mapped to the domain entity
+- A custom Dio HttpClientAdapter (no new packages) for:
+  GET /notices -> { server_time, notices }
+  GET /notices?filter=unread -> same shape, unread only
+  POST /notices/{id}/read -> { id, is_read: true }
+  POST /notices/read-all -> { updated: count }
+- GET delay 5 seconds, POST delay 500 ms, both injectable for tests
+- Read flags are kept in memory and saved with shared_preferences, and restored
+  after an app restart
+- A failed save must change neither memory nor storage
+- With no connection (connectivity_plus), every call fails; it works again after
+  reconnecting
+- No random errors. The debug switch fails exactly one call
+- One clearly commented line I can comment out to return an empty list
+- Repository implementation that converts Dio errors to the domain failure
+
+4. Wiring
+- Base URL in lib/core/config/ using String.fromEnvironment with a default
+- Initialize and override providers in main.dart (the composition root)
+
+5. Tests
+- 12 notices load, unread filter, mark one, mark all, fail once, and read state
+  surviving a new repository instance
+
+RULES
+- presentation never imports data; domain never imports data
+- Use current syntax: "abstract class X with _$X" for freezed, "Ref" for
+  Riverpod functions
+- Append this full prompt to docs/ai_prompts.md
+- Do not commit, and do not claim you ran commands if you cannot
+
+OUTPUT
+List each file changed and explain why in simple words.
