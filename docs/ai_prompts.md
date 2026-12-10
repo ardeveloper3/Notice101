@@ -154,3 +154,137 @@ RULES
 
 OUTPUT
 List each file changed and explain why in simple words.
+
+## Step 4: State Management (Optimistic Update and Rollback)
+
+ROLE
+You are a senior software engineer with strong Flutter, Dart 3, freezed and
+Riverpod codegen experience.
+
+GOAL
+Complete step 4 of "Notice 101": state management with optimistic mark-as-read
+and rollback. Read the existing code and the attached brief first. Do not build
+the final UI yet.
+
+INSTRUCTIONS
+
+1. In features/notices/presentation/, create a Riverpod codegen notifier with a
+   freezed state, using only the domain layer.
+   State: notices, server time, filter (all/unread), expanded notice id, pending
+   saves. Provide the visible list and unread count as derived values.
+
+2. Loading
+- Expose loading, data, empty and error. Retry shows loading again.
+- Disable Riverpod's automatic retry if this version has it, so the error state
+  and "fail once" switch behave correctly.
+- Pull to refresh keeps the current list visible. If it fails, keep the old data
+  and report the failure.
+
+3. Open a notice
+- Tap expands it in place; tap again collapses it.
+- If unread, mark it read immediately (count drops at once), then save.
+- If saving fails, make only that notice unread again.
+
+4. Mark all read
+- Mark everything read immediately, then save.
+- If saving fails, restore only the notices this action changed.
+
+5. Safety
+- Double taps must not send a second save for the same notice or for mark all.
+- Disable mark all while any save is pending.
+- A refresh must not undo a read that is pending or was saved while it loaded.
+- One failed save must never undo another successful one.
+
+6. Unread filter
+- Filter locally, so changing chips does not wait 5 seconds.
+- An expanded notice stays visible after becoming read, until it is collapsed.
+
+7. Errors
+- Actions return success or failure so the UI can show a snackbar with Retry.
+- Retry repeats the failed action. Never expose raw errors.
+
+8. Tests, using a fake repository with controllable delays
+- optimistic update, rollback, retry, double tap, mark all rollback, refresh
+  during a save, unread filter with an expanded notice, load error then retry
+
+RULES
+- presentation never imports data
+- No new packages without asking me
+- Append this full prompt to docs/ai_prompts.md
+- Do not commit, and do not claim you ran commands if you cannot
+
+OUTPUT
+List each file changed and explain the reason in simple words. Explain the
+rollback flow with one example.
+
+## Step 5: Complete Notice Board UI
+
+ROLE
+You are a senior Flutter engineer with a strong eye for mobile UI/UX and
+accessibility.
+
+GOAL
+Complete step 5 of "Notice 101": the full UI and all states. Read the attached
+brief, including every wireframe, and the existing code first. Where wireframe
+and written requirement differ, follow the written requirement.
+
+INSTRUCTIONS
+
+1. Header
+- "Notices" title on the left, "Mark all read" on the right (disabled when
+  nothing is unread or a save is pending)
+- Keep a small language toggle
+- Chips that wrap: All, Unread, Exams, Classes (single selection). Show the
+  unread count badge on the Unread chip. Extend the existing filter state.
+
+2. Notice card
+- Rounded bordered card, tinted square icon per category, title, "time ·
+  category", and "New" on the right for unread
+- Unread: bold title plus "New". Read: no "New", normal weight, faded but
+  readable. Never rely on colour alone.
+- Tap expands the SAME card with a smooth animation to show the full body; tap
+  again collapses. No detail screen.
+- Newest first. Show title and body in the selected language.
+- Time relative to server_time: just now, minutes, hours, yesterday, weekday,
+  then date for older than 6 days. Localized, including Bangla digits.
+
+3. States
+- Loading: title and 5 skeleton rows (square + two lines) using skeletonizer,
+  for the whole 5 second delay
+- Empty: tinted circle with megaphone, "No notices yet", "New notices from your
+  school show up here"
+- Error: soft red circle with warning icon, "Couldn't load notices", "Check
+  your connection and try again.", Retry button
+- Unread filter with nothing left: "You're all caught up"
+- Pull to refresh on the list, empty and caught-up views. If refresh fails, keep
+  the list and show a snackbar with Retry.
+
+4. Save failure
+- Notice becomes unread again; dark snackbar "Couldn't mark as read" with an
+  orange RETRY. Same for mark all.
+- One snackbar at a time, auto-dismissing after about 4 seconds (set
+  persist: false if this Flutter version needs it). No raw errors.
+
+5. Debug switch (kDebugMode only)
+- A small menu reachable in every state: "Fail next load or save once" and
+  "Reload screen" (full load, so the error state can be shown)
+
+6. Quality
+- Split into small widget files
+- Colours and spacing only from the theme; all text through easy_localization,
+  with keys in both en.json and bn.json
+- Light and dark mode, 48dp touch targets, semantic labels, no overflow on a
+  small phone or with large text
+- Hide the debug banner
+- Widget tests: unread vs read, expand, the states, rollback snackbar and Retry
+
+RULES
+- presentation never imports data
+- Only new package allowed: intl, if needed for date formatting
+- Do not build swipe or attachment chips yet
+- Append this full prompt to docs/ai_prompts.md
+- Do not commit
+
+OUTPUT
+Run build_runner, format, analyze and tests, and report the real results. List
+each changed file with its reason in simple words.
