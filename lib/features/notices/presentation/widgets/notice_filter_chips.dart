@@ -72,10 +72,7 @@ class NoticeFilterChips extends StatelessWidget {
 }
 
 class _UnreadCountBadge extends StatelessWidget {
-  const _UnreadCountBadge({
-    required this.count,
-    required this.isSelected,
-  });
+  const _UnreadCountBadge({required this.count, required this.isSelected});
 
   final int count;
   final bool isSelected;
@@ -96,9 +93,9 @@ class _UnreadCountBadge extends StatelessWidget {
       child: Text(
         localizeNoticeDigits(count, context.locale.languageCode),
         style: Theme.of(context).textTheme.labelSmall?.copyWith(
-              color: isSelected ? colors.primary : colors.onPrimaryContainer,
-              fontWeight: FontWeight.bold,
-            ),
+          color: isSelected ? colors.primary : colors.onPrimaryContainer,
+          fontWeight: FontWeight.bold,
+        ),
       ),
     );
   }

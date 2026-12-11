@@ -88,4 +88,5 @@ The app uses a custom Mock API layer to simulate real-world conditions.
 - Detailed prompt log: [docs/ai_prompts.md](docs/ai_prompts.md).
 
 ## Screenshots and Recording
-*Screenshots and recordings can be found in `docs/screenshots/` (Placeholders)*
+*Screenshots  will  be found in `docs/screenshots/ ` *
+* recording of the app in action: 'docs/recording/'*

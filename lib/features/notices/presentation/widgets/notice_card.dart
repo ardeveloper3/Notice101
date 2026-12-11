@@ -34,7 +34,7 @@ class NoticeCard extends StatelessWidget {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
     final noticeTheme = theme.extension<NoticeThemeExtension>();
-    
+
     final isBangla = context.locale.languageCode == 'bn';
     final title = isBangla ? notice.titleBn : notice.titleEn;
     final body = isBangla ? notice.bodyBn : notice.bodyEn;
@@ -58,9 +58,10 @@ class NoticeCard extends StatelessWidget {
         : 'mark_as_read'.tr();
 
     // Use tinted background for unread, pure surface for read
-    final cardBgColor = notice.isRead 
+    final cardBgColor = notice.isRead
         ? (noticeTheme?.readCardColor ?? colors.surface)
-        : (noticeTheme?.unreadCardColor ?? colors.primaryContainer.withOpacity(0.1));
+        : (noticeTheme?.unreadCardColor ??
+              colors.primaryContainer.withOpacity(0.1));
 
     return Card(
       margin: EdgeInsets.zero,
@@ -70,7 +71,9 @@ class NoticeCard extends StatelessWidget {
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(AppSpacing.radiusL),
         side: BorderSide(
-          color: notice.isRead ? colors.outlineVariant.withOpacity(0.5) : colors.primary.withOpacity(0.1),
+          color: notice.isRead
+              ? colors.outlineVariant.withOpacity(0.5)
+              : colors.primary.withOpacity(0.1),
         ),
       ),
       child: Opacity(
@@ -135,9 +138,11 @@ class NoticeCard extends StatelessWidget {
                                         ),
                                         child: Text(
                                           body,
-                                          style: theme.textTheme.bodyLarge?.copyWith(
-                                            color: colors.onSurface.withOpacity(0.8),
-                                          ),
+                                          style: theme.textTheme.bodyLarge
+                                              ?.copyWith(
+                                                color: colors.onSurface
+                                                    .withOpacity(0.8),
+                                              ),
                                         ),
                                       )
                                     : const SizedBox.shrink(),
@@ -195,10 +200,7 @@ class NoticeCard extends StatelessWidget {
 }
 
 class _CategoryIcon extends StatelessWidget {
-  const _CategoryIcon({
-    required this.category,
-    required this.isRead,
-  });
+  const _CategoryIcon({required this.category, required this.isRead});
 
   final NoticeCategory category;
   final bool isRead;
@@ -207,10 +209,7 @@ class _CategoryIcon extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
     final (background, icon) = switch (category) {
-      NoticeCategory.exams => (
-        colors.primaryContainer,
-        AppIcon.MicrophoneIcon,
-      ),
+      NoticeCategory.exams => (colors.primaryContainer, AppIcon.MicrophoneIcon),
       NoticeCategory.classes => (
         colors.secondaryContainer,
         AppIcon.VideoCameraIcon,
@@ -226,7 +225,9 @@ class _CategoryIcon extends StatelessWidget {
       height: 48,
       decoration: BoxDecoration(
         // Desaturate background if read
-        color: isRead ? background.withOpacity(0.3) : background.withOpacity(0.7),
+        color: isRead
+            ? background.withOpacity(0.3)
+            : background.withOpacity(0.7),
         borderRadius: BorderRadius.circular(AppSpacing.radiusM),
       ),
       alignment: Alignment.center,
