@@ -27,6 +27,8 @@ class NoticeFilterChips extends StatelessWidget {
       NoticeFilter.general: 'general'.tr(),
     };
 
+    final theme = Theme.of(context);
+
     return Wrap(
       spacing: AppSpacing.s,
       runSpacing: AppSpacing.s,
@@ -39,13 +41,24 @@ class NoticeFilterChips extends StatelessWidget {
                 materialTapTargetSize: MaterialTapTargetSize.padded,
                 showCheckmark: false,
                 selected: selected,
+                // Explicitly set colors for both selected and unselected states
+                labelStyle: TextStyle(
+                  color: selected
+                      ? theme.colorScheme.onPrimary
+                      : theme.colorScheme.onSurface.withOpacity(0.7),
+                  fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
+                  fontSize: 14,
+                ),
                 label: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     Text(labels[option]!),
                     if (option == NoticeFilter.unread) ...[
                       const SizedBox(width: AppSpacing.s),
-                      _UnreadCountBadge(count: unreadCount),
+                      _UnreadCountBadge(
+                        count: unreadCount,
+                        isSelected: selected,
+                      ),
                     ],
                   ],
                 ),
@@ -59,9 +72,13 @@ class NoticeFilterChips extends StatelessWidget {
 }
 
 class _UnreadCountBadge extends StatelessWidget {
-  const _UnreadCountBadge({required this.count});
+  const _UnreadCountBadge({
+    required this.count,
+    required this.isSelected,
+  });
 
   final int count;
+  final bool isSelected;
 
   @override
   Widget build(BuildContext context) {
@@ -72,13 +89,16 @@ class _UnreadCountBadge extends StatelessWidget {
         vertical: AppSpacing.xs,
       ),
       decoration: BoxDecoration(
-        color: colors.primaryContainer,
+        // High contrast badge background when chip is selected
+        color: isSelected ? Colors.white : colors.primaryContainer,
         borderRadius: BorderRadius.circular(AppSpacing.radiusFull),
       ),
       child: Text(
         localizeNoticeDigits(count, context.locale.languageCode),
-        style: Theme.of(context).textTheme.labelSmall
-            ?.copyWith(color: colors.onPrimaryContainer),
+        style: Theme.of(context).textTheme.labelSmall?.copyWith(
+              color: isSelected ? colors.primary : colors.onPrimaryContainer,
+              fontWeight: FontWeight.bold,
+            ),
       ),
     );
   }

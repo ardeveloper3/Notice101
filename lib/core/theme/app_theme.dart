@@ -76,12 +76,31 @@ abstract class AppTheme {
         color: AppColors.white,
       ),
       chipTheme: ChipThemeData(
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(AppSpacing.radiusFull),
-        ),
-        side: BorderSide.none,
-        backgroundColor: AppColors.softTint,
-        labelStyle: const TextStyle(color: AppColors.primary, fontSize: 12),
+        shape: const StadiumBorder(),
+        side: MaterialStateBorderSide.resolveWith((states) {
+          if (states.contains(MaterialState.selected)) {
+            return const BorderSide(color: Colors.transparent);
+          }
+          return BorderSide(color: AppColors.ink.withOpacity(0.25));
+        }),
+        backgroundColor: AppColors.transparent,
+        selectedColor: AppColors.primary,
+        showCheckmark: false,
+        labelStyle: MaterialStateTextStyle.resolveWith((states) {
+          if (states.contains(MaterialState.selected)) {
+            return const TextStyle(
+              color: Colors.white,
+              fontSize: 14,
+              fontWeight: FontWeight.w600,
+            );
+          }
+          return TextStyle(
+            color: AppColors.ink.withOpacity(0.7),
+            fontSize: 14,
+            fontWeight: FontWeight.w500,
+          );
+        }),
+        labelPadding: const EdgeInsets.symmetric(horizontal: AppSpacing.s),
       ),
       badgeTheme: const BadgeThemeData(
         backgroundColor: AppColors.primary,
@@ -146,12 +165,31 @@ abstract class AppTheme {
         color: AppColors.surfaceDark,
       ),
       chipTheme: ChipThemeData(
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(AppSpacing.radiusFull),
-        ),
-        side: BorderSide.none,
-        backgroundColor: AppColors.primary.withValues(alpha: 0.2),
-        labelStyle: const TextStyle(color: AppColors.primary, fontSize: 12),
+        shape: const StadiumBorder(),
+        side: MaterialStateBorderSide.resolveWith((states) {
+          if (states.contains(MaterialState.selected)) {
+            return const BorderSide(color: Colors.transparent);
+          }
+          return BorderSide(color: AppColors.white.withOpacity(0.2));
+        }),
+        backgroundColor: AppColors.transparent,
+        selectedColor: AppColors.primary,
+        showCheckmark: false,
+        labelStyle: MaterialStateTextStyle.resolveWith((states) {
+          if (states.contains(MaterialState.selected)) {
+            return const TextStyle(
+              color: Colors.white,
+              fontSize: 14,
+              fontWeight: FontWeight.w600,
+            );
+          }
+          return TextStyle(
+            color: AppColors.white.withOpacity(0.7),
+            fontSize: 14,
+            fontWeight: FontWeight.w500,
+          );
+        }),
+        labelPadding: const EdgeInsets.symmetric(horizontal: AppSpacing.s),
       ),
       badgeTheme: const BadgeThemeData(
         backgroundColor: AppColors.primary,
@@ -177,7 +215,7 @@ abstract class AppTheme {
       ),
       extensions: [
         NoticeThemeExtension(
-          unreadCardColor: AppColors.primary.withValues(alpha: 0.1),
+          unreadCardColor: AppColors.primary.withOpacity(0.1),
           readCardColor: AppColors.surfaceDark,
           snackbarActionColor: AppColors.orange,
         ),

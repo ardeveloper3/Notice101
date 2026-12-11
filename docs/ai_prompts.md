@@ -344,3 +344,15 @@ RULES
 OUTPUT
 Run build_runner, format, analyze and tests, and report the real results. List
 each changed file with its reason in simple words.
+
+## Step 7: Ui polish prompts
+
+1. @notice_filter_chips.dart  see the color and border of filter chip to given image at when app is on light mode background  , but if you see our notice filter chip is not as like the image just modify color and border ,of our chip acording to image i give you example
+2. as though theme is currently light selected chip inside text color should be white also
+3. still as though theme is light selected chip is All but text is also black inside the chip it should be white
+4. solve the rors from here,if you want i can give you flutter anlyze report
+5. The argument type 'CardTheme' can't be assigned to the parameter type 'CardThemeData?'.
+6. now if you see the image none selected chip text are also whitefor that none selected chip button text now shoining
+7. why not attuchment text does not show ,i mark with red color for you better understanding there you see text is white as because theme is currenlty light so if text also white it not showing so make it black when theme is white ,at attuchment
+8. still atuchment text not showingyou can see on practice exam dates  card inside below,and mock test series card inside below,
+9. if you see this image this is from assement here which notice is not read done that look bright with text ,catory icon background color,whole card ,and those are read done they are look not bold black text,catagory text color also look not so bright,whole card card look also little decrease but in our notice card we just work with card title text if not read make boldotherwise simple text  analyze the imae very well and do the tusk give me report after done the tusk
